@@ -1,0 +1,22 @@
+{
+  "name": "user-manager-fullstack",
+  "version": "1.0.0",
+  "description": "Full-stack User Manager application with ASP.NET Core and React TypeScript",
+  "scripts": {
+    "start:api": "dotnet run",
+    "start:frontend": "cd frontend && npm start",
+    "build:api": "dotnet build",
+    "build:frontend": "cd frontend && npm run build",
+    "build:production": "dotnet build --configuration Release",
+    "build": "npm run build:frontend && npm run build:production",
+    "install:frontend": "cd frontend && npm install",
+    "dev": "concurrently \"npm run start:api\" \"npm run start:frontend\"",
+    "start:production": "set ASPNETCORE_ENVIRONMENT=Production && dotnet run",
+    "serve:production": "set ASPNETCORE_ENVIRONMENT=Production && dotnet bin/Release/net9.0/user-manager.dll"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "concurrently": "^8.2.2"
+  }
+}
