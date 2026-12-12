@@ -189,6 +189,7 @@ const UserManagement: React.FC = () => {
       </TableContainer>
 
       {/* Add/Edit User Dialog */}
+      {/* TODO(task R-04): validation, accessible errors, saving state and server errors. See TASK.md. */}
       <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
         <DialogTitle>
           {'Edit/Add User'}
