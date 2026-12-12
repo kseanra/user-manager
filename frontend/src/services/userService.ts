@@ -39,9 +39,8 @@ export const userService = {
   },
 
   // Delete user
-  // TODO(task A-01): call the new DELETE /api/users/{id} route.
   deleteUser: async (id: number): Promise<void> => {
-    await api.delete(`/users?id=${id}`);
+    await api.delete(`/users/${id}`);
   },
 };
 

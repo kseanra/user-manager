@@ -41,13 +41,10 @@ public class UserRepository : IUserRepository
         _users.Add(user);
     }
 
-    public void DeleteUser(int id)
+    public bool DeleteUser(int id)
     {
         var user = GetUserById(id);
-        if (user != null)
-        {
-            _users.Remove(user);
-        }
+        return user != null && _users.Remove(user);
     }
 
     public void UpdateUser(User user)

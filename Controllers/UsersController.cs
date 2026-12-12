@@ -27,12 +27,13 @@ public class UsersController : ControllerBase
         return Ok(users);
     }
 
-    // TODO(task A-01): answer 404 with ProblemDetails when the user does not exist. See TASK.md.
-    [HttpGet("{id}")]
-    public IActionResult GetUserById(int id){
-
+    [HttpGet("{id:int}")]
+    [ProducesResponseType(typeof(User), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public IActionResult GetUserById(int id)
+    {
         var user = _userRepository.GetUserById(id);
-        return Ok(user);
+        return user is null ? UserNotFound(id) : Ok(user);
     }
 
     [HttpPost]
@@ -47,12 +48,20 @@ public class UsersController : ControllerBase
         return Ok();
     }
 
-    // TODO(task A-01): change to DELETE /api/users/{id}, answering 204 or 404. See TASK.md.
-    [HttpDelete]
-    public IActionResult DeleteUserById(int id){
-        _userRepository.DeleteUser(id);
-        return Ok();
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public IActionResult DeleteUserById(int id)
+    {
+        return _userRepository.DeleteUser(id) ? NoContent() : UserNotFound(id);
     }
+
+    /// <summary>One 404 shape for every action: RFC 7807 ProblemDetails.</summary>
+    private ObjectResult UserNotFound(int id) =>
+        Problem(
+            statusCode: StatusCodes.Status404NotFound,
+            title: "User not found",
+            detail: $"No user has id {id}.");
 
 }
 
