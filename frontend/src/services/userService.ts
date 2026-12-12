@@ -22,9 +22,10 @@ export const userService = {
   },
 
   // Get user by ID
-  // TODO(task R-01): call GET /api/users/{id}. This promise never resolves.
-  getUserById: async (id: number): Promise<User> => {
-    return new Promise(() => {});
+  // Get user by ID. Resolves to null when the API answers 200 with an empty body.
+  getUserById: async (id: number): Promise<User | null> => {
+    const response = await api.get<User | ''>(`/users/${id}`);
+    return response.data || null;
   },
 
   // Create new user

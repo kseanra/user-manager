@@ -19,7 +19,9 @@ import {
   Box,
   Alert,
   Snackbar,
+  Link,
 } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
 import {
   Add as AddIcon,
   Edit as EditIcon,
@@ -163,7 +165,11 @@ const UserManagement: React.FC = () => {
               users.map(user => 
                 <TableRow key={user.id}>
                   <TableCell>{user.id}</TableCell>
-                  <TableCell>{user.name}</TableCell>
+                  <TableCell>
+                    <Link component={RouterLink} to={`/users/${user.id}`}>
+                      {user.name}
+                    </Link>
+                  </TableCell>
                   <TableCell align="right">
                     <IconButton
                       color="primary"
