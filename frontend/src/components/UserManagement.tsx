@@ -19,6 +19,7 @@ import {
   Box,
   Alert,
   Snackbar,
+  TablePagination,
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -143,6 +144,13 @@ const UserManagement: React.FC = () => {
         </Button>
       </Box>
 
+      {/* TODO(task R-02): filter the table by this search box. See TASK.md. */}
+      <TextField
+        label="Search by name"
+        size="small"
+        sx={{ mb: 2, width: 320 }}
+      />
+
       <TableContainer component={Paper}>
         <Table>
           <TableHead>
@@ -186,6 +194,16 @@ const UserManagement: React.FC = () => {
             )}
           </TableBody>
         </Table>
+        {/* TODO(task R-02): wire up paging. Today it always shows page 1 and every row. */}
+        <TablePagination
+          component="div"
+          count={users.length}
+          page={0}
+          rowsPerPage={5}
+          rowsPerPageOptions={[5, 10]}
+          onPageChange={() => {}}
+          onRowsPerPageChange={() => {}}
+        />
       </TableContainer>
 
       {/* Add/Edit User Dialog */}
