@@ -27,6 +27,7 @@ public class UsersController : ControllerBase
         return Ok(users);
     }
 
+    // TODO(task A-01): answer 404 with ProblemDetails when the user does not exist. See TASK.md.
     [HttpGet("{id}")]
     public IActionResult GetUserById(int id){
 
@@ -46,6 +47,7 @@ public class UsersController : ControllerBase
         return Ok();
     }
 
+    // TODO(task A-01): change to DELETE /api/users/{id}, answering 204 or 404. See TASK.md.
     [HttpDelete]
     public IActionResult DeleteUserById(int id){
         _userRepository.DeleteUser(id);
