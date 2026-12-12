@@ -34,12 +34,14 @@ public class UsersController : ControllerBase
         return Ok(user);
     }
 
+    // TODO(task A-02): take a CreateUserRequest, validate it and answer 201 with the new user. See TASK.md.
     [HttpPost]
     public IActionResult CreateUser(User user){
         _userRepository.AddUser(user);
         return Ok();
     }
 
+    // TODO(task A-02): change to PUT /api/users/{id} taking an UpdateUserRequest. See TASK.md.
     [HttpPut]
     public IActionResult PathUser(User user){
         _userRepository.UpdateUser(user);
@@ -54,6 +56,7 @@ public class UsersController : ControllerBase
 
 }
 
+// TODO(task A-02): these request types exist but no endpoint uses them yet.
 public class CreateUserRequest
 {
     public string Name { get; set; } = string.Empty;

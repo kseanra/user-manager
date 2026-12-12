@@ -33,6 +33,7 @@ export const userService = {
   },
 
   // Update user
+  // TODO(task A-02): call the new PUT /api/users/{id} route.
   updateUser: async (user: UpdateUserRequest): Promise<User> => {
      var response = await api.put<User>("/users", user);
      return response.data;
