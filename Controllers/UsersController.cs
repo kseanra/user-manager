@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using user_manager.Models;
 using user_manager.Repositories;
@@ -34,18 +35,28 @@ public class UsersController : ControllerBase
         return Ok(user);
     }
 
-    // TODO(task A-02): take a CreateUserRequest, validate it and answer 201 with the new user. See TASK.md.
+    // [ApiController] has already validated the request: an invalid one never gets here
+    // and is answered with a 400 ValidationProblemDetails.
     [HttpPost]
-    public IActionResult CreateUser(User user){
+    [ProducesResponseType(typeof(User), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public IActionResult CreateUser(CreateUserRequest request)
+    {
+        var user = new User { Name = request.Name };
         _userRepository.AddUser(user);
-        return Ok();
+        return CreatedAtAction(nameof(GetUserById), new { id = user.Id }, user);
     }
 
-    // TODO(task A-02): change to PUT /api/users/{id} taking an UpdateUserRequest. See TASK.md.
-    [HttpPut]
-    public IActionResult PathUser(User user){
-        _userRepository.UpdateUser(user);
-        return Ok();
+    [HttpPut("{id:int}")]
+    [ProducesResponseType(typeof(User), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public IActionResult UpdateUser(int id, UpdateUserRequest request)
+    {
+        var user = _userRepository.UpdateUser(id, request.Name);
+        return user is null
+            ? Problem(statusCode: StatusCodes.Status404NotFound, title: "User not found", detail: $"No user has id {id}.")
+            : Ok(user);
     }
 
     [HttpDelete]
@@ -56,14 +67,25 @@ public class UsersController : ControllerBase
 
 }
 
-// TODO(task A-02): these request types exist but no endpoint uses them yet.
-public class CreateUserRequest
+/// <summary>The fields a client may send for a user. The id always comes from the server or the route.</summary>
+public abstract class UserRequestBase
 {
-    public string Name { get; set; } = string.Empty;
+    private string _name = string.Empty;
+
+    /// <summary>Trimmed as it is read, so the length rules apply to the trimmed name.</summary>
+    [Required]
+    [StringLength(50, MinimumLength = 2)]
+    public string Name
+    {
+        get => _name;
+        set => _name = value?.Trim() ?? string.Empty;
+    }
 }
 
-public class UpdateUserRequest
+public class CreateUserRequest : UserRequestBase
 {
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
+}
+
+public class UpdateUserRequest : UserRequestBase
+{
 }

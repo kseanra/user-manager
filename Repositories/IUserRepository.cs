@@ -8,5 +8,6 @@ public interface IUserRepository
     User? GetUserById(int id);
     void AddUser(User user);
     void DeleteUser(int id);
-    void UpdateUser(User user);
+    /// <summary>Renames the user. Returns the updated user, or null when no user has that id.</summary>
+    User? UpdateUser(int id, string name);
 }

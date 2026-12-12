@@ -36,7 +36,7 @@ public class UserRepository : IUserRepository
 
     public void AddUser(User user)
     {
-        var lastId = GetAllUsers().Max(u => u.Id);
+        var lastId = _users.Select(u => u.Id).DefaultIfEmpty(0).Max();
         user.Id = lastId + 1;
         _users.Add(user);
     }
@@ -50,12 +50,13 @@ public class UserRepository : IUserRepository
         }
     }
 
-    public void UpdateUser(User user)
+    public User? UpdateUser(int id, string name)
     {
-        var existingUser = GetUserById(user.Id);
+        var existingUser = GetUserById(id);
         if (existingUser != null)
         {
-            existingUser.Name = user.Name;
+            existingUser.Name = name;
         }
+        return existingUser;
     }
 }
