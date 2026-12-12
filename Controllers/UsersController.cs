@@ -27,6 +27,18 @@ public class UsersController : ControllerBase
         return Ok(users);
     }
 
+    // TODO(task A-03): page, filter and sort the users with a cursor. See TASK.md.
+    // GET /api/users/page?limit=20&cursor=...&name=john&sort=-name
+    [HttpGet("page")]
+    public IActionResult GetPage(
+        [FromQuery] int limit = 20,
+        [FromQuery] string? cursor = null,
+        [FromQuery] string? name = null,
+        [FromQuery] string sort = "id")
+    {
+        return StatusCode(StatusCodes.Status501NotImplemented);
+    }
+
     [HttpGet("{id}")]
     public IActionResult GetUserById(int id){
 
