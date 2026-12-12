@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Container,
   Typography,
@@ -28,6 +28,9 @@ import {
 } from '@mui/icons-material';
 import { User, CreateUserRequest, UpdateUserRequest } from '../types/User';
 import { userService } from '../services/userService';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
+
+const SEARCH_DELAY_MS = 300;
 
 const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -40,6 +43,27 @@ const UserManagement: React.FC = () => {
   const [request, setRequest] = useState<User>({id: 0, name:""});
   const [openDialog, setOpenDialog] = useState<boolean>(false);
   const [name, setName] = useState<string>("");
+
+  // Search and paging. The visible rows are derived from these, never stored.
+  const [search, setSearch] = useState<string>('');
+  const [page, setPage] = useState<number>(0);
+  const [rowsPerPage, setRowsPerPage] = useState<number>(5);
+  const query = useDebouncedValue(search.trim().toLowerCase(), SEARCH_DELAY_MS);
+
+  const filteredUsers = useMemo(
+    () => (query ? users.filter((u) => (u.name ?? '').toLowerCase().includes(query)) : users),
+    [users, query]
+  );
+
+  // A new search starts again from the first page.
+  useEffect(() => {
+    setPage(0);
+  }, [query]);
+
+  // Keep the page in range, for example after deleting the last row of the last page.
+  const lastPage = Math.max(0, Math.ceil(filteredUsers.length / rowsPerPage) - 1);
+  const currentPage = Math.min(page, lastPage);
+  const pageUsers = filteredUsers.slice(currentPage * rowsPerPage, (currentPage + 1) * rowsPerPage);
 
   // Load users on component mount
   useEffect(() => {
@@ -144,10 +168,11 @@ const UserManagement: React.FC = () => {
         </Button>
       </Box>
 
-      {/* TODO(task R-02): filter the table by this search box. See TASK.md. */}
       <TextField
         label="Search by name"
         size="small"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
         sx={{ mb: 2, width: 320 }}
       />
 
@@ -161,14 +186,16 @@ const UserManagement: React.FC = () => {
             </TableRow>
           </TableHead>
           <TableBody>
-            {users.length === 0 ? (
+            {pageUsers.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={3} align="center">
-                  No users found. Add a user to get started.
+                  {users.length === 0
+                    ? 'No users found. Add a user to get started.'
+                    : 'No users match your search.'}
                 </TableCell>
               </TableRow>
             ) : (
-              users.map(user => 
+              pageUsers.map(user => 
                 <TableRow key={user.id}>
                   <TableCell>{user.id}</TableCell>
                   <TableCell>{user.name}</TableCell>
@@ -194,15 +221,17 @@ const UserManagement: React.FC = () => {
             )}
           </TableBody>
         </Table>
-        {/* TODO(task R-02): wire up paging. Today it always shows page 1 and every row. */}
         <TablePagination
           component="div"
-          count={users.length}
-          page={0}
-          rowsPerPage={5}
+          count={filteredUsers.length}
+          page={currentPage}
+          rowsPerPage={rowsPerPage}
           rowsPerPageOptions={[5, 10]}
-          onPageChange={() => {}}
-          onRowsPerPageChange={() => {}}
+          onPageChange={(_, newPage) => setPage(newPage)}
+          onRowsPerPageChange={(e) => {
+            setRowsPerPage(Number(e.target.value));
+            setPage(0);
+          }}
         />
       </TableContainer>
 
