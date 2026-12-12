@@ -52,15 +52,23 @@ if (app.Environment.IsDevelopment())
 // }
 
 // Serve the built React app from frontend/build
+// Only when it has been built: the API (and its tests) must also run without it.
 var spaRoot = Path.Combine(builder.Environment.ContentRootPath, "frontend", "build");
-var spaFiles = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(spaRoot);
-app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = spaFiles });
-app.UseStaticFiles(new StaticFileOptions { FileProvider = spaFiles });
+var hasSpa = Directory.Exists(spaRoot);
+var spaFiles = hasSpa ? new Microsoft.Extensions.FileProviders.PhysicalFileProvider(spaRoot) : null;
+if (spaFiles != null)
+{
+    app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = spaFiles });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = spaFiles });
+}
 
 app.MapControllers();
 
 // Non-API routes fall back to index.html so React Router can handle them
-app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = spaFiles });
+if (spaFiles != null)
+{
+    app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = spaFiles });
+}
 
 // Configure SPA
 // app.UseSpa(spa =>
@@ -75,3 +83,6 @@ app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = spaFi
 // });
 
 app.Run();
+
+// Lets the integration tests (WebApplicationFactory<Program>) reach the entry point.
+public partial class Program { }
