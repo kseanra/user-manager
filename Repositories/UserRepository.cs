@@ -2,8 +2,14 @@ using user_manager.Models;
 
 namespace user_manager.Repositories;
 
+/// <summary>
+/// In-memory users. It is a singleton shared by parallel requests, so every method takes the
+/// same lock, and callers get copies: nobody can change (or read half-changed) stored users
+/// outside the lock.
+/// </summary>
 public class UserRepository : IUserRepository
 {
+    private readonly object _gate = new();
     private readonly List<User> _users = new();
 
     public UserRepository()
@@ -21,41 +27,75 @@ public class UserRepository : IUserRepository
 
     public IEnumerable<User> GetAllUsers(int[] ids = null)
     {
-        if (ids == null || ids.Length == 0)
+        lock (_gate)
         {
-            return _users;
+            var users = ids == null || ids.Length == 0 ? _users : _users.Where(u => ids.Contains(u.Id));
+            return users.Select(Copy).ToList();
         }
-
-        return _users.Where(u => ids.Contains(u.Id));
     }
 
     public User? GetUserById(int id)
     {
-        return _users.FirstOrDefault(u => u.Id == id);
+        lock (_gate)
+        {
+            var user = Find(id);
+            return user is null ? null : Copy(user);
+        }
     }
 
     public void AddUser(User user)
     {
-        var lastId = GetAllUsers().Max(u => u.Id);
-        user.Id = lastId + 1;
-        _users.Add(user);
+        lock (_gate)
+        {
+            user.Id = _users.Count == 0 ? 1 : _users.Max(u => u.Id) + 1;
+            user.Version = 1;
+            _users.Add(Copy(user));
+        }
     }
 
     public void DeleteUser(int id)
     {
-        var user = GetUserById(id);
-        if (user != null)
+        lock (_gate)
         {
-            _users.Remove(user);
+            var user = Find(id);
+            if (user != null)
+            {
+                _users.Remove(user);
+            }
         }
     }
 
     public void UpdateUser(User user)
     {
-        var existingUser = GetUserById(user.Id);
-        if (existingUser != null)
+        lock (_gate)
         {
-            existingUser.Name = user.Name;
+            var existingUser = Find(user.Id);
+            if (existingUser != null)
+            {
+                existingUser.Name = user.Name;
+                existingUser.Version++;
+            }
         }
     }
+
+    public UpdateOutcome TryUpdateName(int id, string name, Func<long, bool> versionMatches, out User? updated)
+    {
+        lock (_gate)
+        {
+            updated = null;
+            var user = Find(id);
+            if (user is null) return UpdateOutcome.NotFound;
+            if (!versionMatches(user.Version)) return UpdateOutcome.VersionMismatch;
+
+            user.Name = name;
+            user.Version++;
+            updated = Copy(user);
+            return UpdateOutcome.Updated;
+        }
+    }
+
+    // Callers must hold _gate.
+    private User? Find(int id) => _users.FirstOrDefault(u => u.Id == id);
+
+    private static User Copy(User user) => new() { Id = user.Id, Name = user.Name, Version = user.Version };
 }
