@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Container,
   Typography,
@@ -25,8 +25,9 @@ import {
   Edit as EditIcon,
   Delete as DeleteIcon,
 } from '@mui/icons-material';
-import { User, CreateUserRequest, UpdateUserRequest } from '../types/User';
+import { User, CreateUserRequest } from '../types/User';
 import { userService } from '../services/userService';
+import { positionsOf, withName, withoutUser, withRestoredUser } from './optimisticUsers';
 
 const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -40,6 +41,12 @@ const UserManagement: React.FC = () => {
   const [openDialog, setOpenDialog] = useState<boolean>(false);
   const [name, setName] = useState<string>("");
 
+  // Ids of users whose rename is still being saved: their row is busy and its buttons disabled.
+  const [savingIds, setSavingIds] = useState<ReadonlySet<number>>(new Set());
+  // Each user's position in the last list from the server, so a failed delete can put the row
+  // back where it was even if other rows have been deleted since.
+  const positions = useRef<Map<number, number>>(new Map());
+
   // Load users on component mount
   useEffect(() => {
    loadUsers();
@@ -48,7 +55,8 @@ const UserManagement: React.FC = () => {
   const loadUsers = async () => {
     try {
       setLoading(true);
-      var users = await userService.getAllUsers();
+      const users = await userService.getAllUsers();
+      positions.current = positionsOf(users);
       setUsers(users);
       setError('');
     } catch (err) {
@@ -77,43 +85,70 @@ const UserManagement: React.FC = () => {
     setOpenDialog(false);
   };
 
-  // TODO(task R-03): make Edit optimistic: show the new name at once, roll back on failure.
-  // See TASK.md.
-  const handleSubmit = async () => {
-    
+  const markSaving = (id: number, saving: boolean) =>
+    setSavingIds((prev) => {
+      const next = new Set(prev);
+      if (saving) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  /** Optimistic rename: show the new name now, put the old one back if the save fails. */
+  const renameUser = async (id: number, newName: string) => {
+    const before = users.find((u) => u.id === id);
+    if (!before) return;
+
+    setUsers((prev) => withName(prev, id, newName));
+    markSaving(id, true);
     try {
-      if(request) {
-        if(edituser){
-          const updateData: UpdateUserRequest = {
-            id: request.id,
-            name: request.name.trim(),
-          };
-          await userService.updateUser(updateData);
-        } else {
-          const createData: CreateUserRequest = {
-            name: request.name.trim(),
-          };
-          await userService.createUser(createData);
-        }
+      const saved = await userService.updateUser({ id, name: newName });
+      // The API may answer with an empty body; only trust a real user object.
+      if (saved && typeof saved === 'object' && saved.id === id) {
+        setUsers((prev) => withName(prev, id, saved.name, newName));
       }
+    } catch (err) {
+      // Only undo our own change: if the name is no longer the one we set, leave it alone.
+      setUsers((prev) => withName(prev, id, before.name, newName));
+      setError(`Couldn't rename ${before.name}. The old name is back.`);
+      console.error('Error renaming user:', err);
+    } finally {
+      markSaving(id, false);
+    }
+  };
+
+  const createUser = async (newName: string) => {
+    try {
+      const createData: CreateUserRequest = { name: newName };
+      await userService.createUser(createData);
       handleCloseDialog();
       await loadUsers();
     } catch (err) {
-      setError("Failed to save user");
+      setError('Failed to save user');
       console.error('Error saving user:', err);
     }
   };
 
-  // TODO(task R-03): make Delete optimistic: remove the row at once, restore it on failure.
-  const handleDeleteUser = async (userId: number) => {
-    if (window.confirm('Are you sure you want to delete this user?')) {
-      try {
-        await userService.deleteUser(userId);
-        loadUsers();
-      } catch (err) {
-        setError('Failed to delete user');
-        console.error('Error deleting user:', err);
-      }
+  const handleSubmit = async () => {
+    const newName = request.name.trim();
+    if (edituser) {
+      handleCloseDialog();
+      await renameUser(request.id, newName);
+    } else {
+      await createUser(newName);
+    }
+  };
+
+  /** Optimistic delete: remove the row now, put it back in place if the delete fails. */
+  const handleDeleteUser = async (user: User) => {
+    if (!window.confirm(`Are you sure you want to delete ${user.name}?`)) return;
+
+    setUsers((prev) => withoutUser(prev, user.id));
+    try {
+      await userService.deleteUser(user.id);
+    } catch (err) {
+      setUsers((prev) => withRestoredUser(prev, user, positions.current));
+      setError(`Couldn't delete ${user.name}. They have been restored.`);
+      console.error('Error deleting user:', err);
     }
   };
 
@@ -163,14 +198,17 @@ const UserManagement: React.FC = () => {
                 </TableCell>
               </TableRow>
             ) : (
-              users.map(user => 
-                <TableRow key={user.id}>
+              users.map(user => {
+                const saving = savingIds.has(user.id);
+                return (
+                <TableRow key={user.id} aria-busy={saving}>
                   <TableCell>{user.id}</TableCell>
                   <TableCell>{user.name}</TableCell>
                   <TableCell align="right">
                     <IconButton
                       color="primary"
                       aria-label={`Edit ${user.name}`}
+                      disabled={saving}
                       onClick={() => handleOpenDialog(user)}
                       size="small"
                     >
@@ -179,15 +217,16 @@ const UserManagement: React.FC = () => {
                     <IconButton
                       color="error"
                       aria-label={`Delete ${user.name}`}
-                      onClick={() => handleDeleteUser(user.id)}
+                      disabled={saving}
+                      onClick={() => handleDeleteUser(user)}
                       size="small"
                     >
                       <DeleteIcon />
                     </IconButton>
                   </TableCell>
                 </TableRow>
-                
-              )
+                );
+              })
             )}
           </TableBody>
         </Table>
