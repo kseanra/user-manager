@@ -27,6 +27,7 @@ public class UsersController : ControllerBase
         return Ok(users);
     }
 
+    // TODO(task A-04): send an ETag, answer 404 and 304. See TASK.md.
     [HttpGet("{id}")]
     public IActionResult GetUserById(int id){
 
@@ -40,6 +41,7 @@ public class UsersController : ControllerBase
         return Ok();
     }
 
+    // TODO(task A-04): add PUT /api/users/{id} with If-Match. Keep this one for the React app.
     [HttpPut]
     public IActionResult PathUser(User user){
         _userRepository.UpdateUser(user);
