@@ -57,10 +57,14 @@ async function renderPage() {
   await screen.findByText('John Smith');
 }
 
-/** The names in the table body, in order. */
+/**
+ * The names in the table body, in order. `hidden: true` because MUI hides the page from
+ * assistive technology while the dialog is open or closing.
+ */
 function shownNames(): string[] {
-  const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
-  return rows.map((row) => within(row).getAllByRole('cell')[1]?.textContent ?? '');
+  const table = screen.getByRole('table', { hidden: true });
+  const rows = within(table).getAllByRole('row', { hidden: true }).slice(1);
+  return rows.map((row) => within(row).getAllByRole('cell', { hidden: true })[1]?.textContent ?? '');
 }
 
 async function rename(from: string, to: string) {
