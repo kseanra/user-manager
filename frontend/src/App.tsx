@@ -6,6 +6,7 @@ import Header from './components/Header';
 import Dashboard from './components/Dashboard';
 import UserManagement from './components/UserManagement';
 import About from './components/About';
+import UserDetail from './components/UserDetail';
 
 const theme = createTheme({
   palette: {
@@ -28,6 +29,7 @@ function App() {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/users" element={<UserManagement />} />
+          <Route path="/users/:id" element={<UserDetail />} />
           <Route path="/about" element={<About />} />
         </Routes>
       </Router>

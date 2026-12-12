@@ -22,6 +22,7 @@ export const userService = {
   },
 
   // Get user by ID
+  // TODO(task R-01): call GET /api/users/{id}. This promise never resolves.
   getUserById: async (id: number): Promise<User> => {
     return new Promise(() => {});
   },
