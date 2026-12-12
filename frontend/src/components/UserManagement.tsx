@@ -10,11 +10,6 @@ import {
   TableHead,
   TableRow,
   Paper,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  TextField,
   IconButton,
   Box,
   Alert,
@@ -27,6 +22,7 @@ import {
 } from '@mui/icons-material';
 import { User, CreateUserRequest, UpdateUserRequest } from '../types/User';
 import { userService } from '../services/userService';
+import UserFormDialog from './UserFormDialog';
 
 const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -34,11 +30,11 @@ const UserManagement: React.FC = () => {
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<string>('');
   
-  // Dialog states
-  const [edituser, setEditUser] = useState<boolean>(false);
-  const [request, setRequest] = useState<User>({id: 0, name:""});
+  // Dialog state: which user is being edited (undefined when adding), and a key that gives
+  // the form a fresh state every time it opens.
   const [openDialog, setOpenDialog] = useState<boolean>(false);
-  const [name, setName] = useState<string>("");
+  const [editingUser, setEditingUser] = useState<User | undefined>(undefined);
+  const [formKey, setFormKey] = useState<number>(0);
 
   // Load users on component mount
   useEffect(() => {
@@ -60,46 +56,26 @@ const UserManagement: React.FC = () => {
   };
 
   const handleOpenDialog = (user?: User) => {
-    setEditUser(user? true : false);
-    if(user) {
-      setName(user.name);
-      setRequest(user);
-    }
-    else {
-      setName("");
-      setRequest({id:0 ,name:""});
-    }
+    setEditingUser(user);
+    setFormKey((k) => k + 1);
     setOpenDialog(true);
   };
 
   const handleCloseDialog = () => {
-    setEditUser(false);
     setOpenDialog(false);
   };
 
-  const handleSubmit = async () => {
-    
-    try {
-      if(request) {
-        if(edituser){
-          const updateData: UpdateUserRequest = {
-            id: request.id,
-            name: request.name.trim(),
-          };
-          await userService.updateUser(updateData);
-        } else {
-          const createData: CreateUserRequest = {
-            name: request.name.trim(),
-          };
-          await userService.createUser(createData);
-        }
-      }
-      handleCloseDialog();
-      await loadUsers();
-    } catch (err) {
-      setError("Failed to save user");
-      console.error('Error saving user:', err);
+  // Errors are left to propagate: the dialog shows them and stays open.
+  const handleSave = async (name: string) => {
+    if (editingUser) {
+      const updateData: UpdateUserRequest = { id: editingUser.id, name };
+      await userService.updateUser(updateData);
+    } else {
+      const createData: CreateUserRequest = { name };
+      await userService.createUser(createData);
     }
+    handleCloseDialog();
+    await loadUsers();
   };
 
   const handleDeleteUser = async (userId: number) => {
@@ -189,32 +165,14 @@ const UserManagement: React.FC = () => {
       </TableContainer>
 
       {/* Add/Edit User Dialog */}
-      {/* TODO(task R-04): validation, accessible errors, saving state and server errors. See TASK.md. */}
-      <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>
-          {'Edit/Add User'}
-        </DialogTitle>
-        <DialogContent>
-          <TextField
-            autoFocus
-            margin="dense"
-            label="Name"
-            fullWidth
-            value={request.name ?? ""}
-            variant="outlined"
-            onChange={(e) =>{
-              setRequest({id: request.id, name: e.target.value});
-            }}
-            sx={{ mt: 2 }}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCloseDialog}>Cancel</Button>
-          <Button onClick={handleSubmit} variant="contained">
-            {"Submit"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <UserFormDialog
+        key={formKey}
+        open={openDialog}
+        user={editingUser}
+        existingUsers={users}
+        onSave={handleSave}
+        onClose={handleCloseDialog}
+      />
 
       {/* Success/Error Snackbars */}
       <Snackbar
