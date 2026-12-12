@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using user_manager.Models;
 using user_manager.Repositories;
+using user_manager.Services;
 
 namespace user_manager.Controllers;
 
@@ -27,16 +28,24 @@ public class UsersController : ControllerBase
         return Ok(users);
     }
 
-    // TODO(task A-03): page, filter and sort the users with a cursor. See TASK.md.
-    // GET /api/users/page?limit=20&cursor=...&name=john&sort=-name
+    /// <summary>
+    /// One page of users, filtered and sorted, with keyset (cursor) pagination.
+    /// GET /api/users/page?limit=20&amp;cursor=...&amp;name=john&amp;sort=-name
+    /// </summary>
     [HttpGet("page")]
-    public IActionResult GetPage(
-        [FromQuery] int limit = 20,
-        [FromQuery] string? cursor = null,
-        [FromQuery] string? name = null,
-        [FromQuery] string sort = "id")
+    [ProducesResponseType(typeof(UserPage), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public IActionResult GetPage([FromQuery] UserPageQuery query)
     {
-        return StatusCode(StatusCodes.Status501NotImplemented);
+        // limit and sort have already been validated by [ApiController].
+        if (!UserPager.TryGetPage(_userRepository.GetAllUsers(), query, out var page))
+        {
+            ModelState.AddModelError("cursor",
+                "The cursor can't be read, or belongs to a different sort or name filter. Start again without a cursor.");
+            return ValidationProblem(ModelState);
+        }
+
+        return Ok(page);
     }
 
     [HttpGet("{id}")]
