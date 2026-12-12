@@ -77,6 +77,8 @@ const UserManagement: React.FC = () => {
     setOpenDialog(false);
   };
 
+  // TODO(task R-03): make Edit optimistic: show the new name at once, roll back on failure.
+  // See TASK.md.
   const handleSubmit = async () => {
     
     try {
@@ -102,6 +104,7 @@ const UserManagement: React.FC = () => {
     }
   };
 
+  // TODO(task R-03): make Delete optimistic: remove the row at once, restore it on failure.
   const handleDeleteUser = async (userId: number) => {
     if (window.confirm('Are you sure you want to delete this user?')) {
       try {
@@ -167,6 +170,7 @@ const UserManagement: React.FC = () => {
                   <TableCell align="right">
                     <IconButton
                       color="primary"
+                      aria-label={`Edit ${user.name}`}
                       onClick={() => handleOpenDialog(user)}
                       size="small"
                     >
@@ -174,6 +178,7 @@ const UserManagement: React.FC = () => {
                     </IconButton>
                     <IconButton
                       color="error"
+                      aria-label={`Delete ${user.name}`}
                       onClick={() => handleDeleteUser(user.id)}
                       size="small"
                     >
