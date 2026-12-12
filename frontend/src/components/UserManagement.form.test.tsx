@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import UserManagement from './UserManagement';
@@ -132,7 +132,7 @@ test('any other failure shows an alert inside the dialog and keeps what was type
   expect(nameInput()).toHaveValue('Grace Hopper');
 });
 
-test('while saving, the button is disabled, says Saving… and a second click sends nothing', async () => {
+test('while saving, the button is disabled, says Saving… and a second submit sends nothing', async () => {
   const call = deferred<{ id: number; name: string }>();
   mocked.createUser.mockReturnValue(call.promise);
   await openAddDialog();
@@ -142,7 +142,9 @@ test('while saving, the button is disabled, says Saving… and a second click se
 
   await waitFor(() => expect(submitButton()).toBeDisabled());
   expect(submitButton()).toHaveTextContent('Saving…');
-  userEvent.click(submitButton());
+  // A user can't click a disabled MUI button, so try harder: a raw click and an Enter-style submit.
+  fireEvent.click(submitButton());
+  fireEvent.submit(nameInput().closest('form') ?? nameInput());
   expect(mocked.createUser).toHaveBeenCalledTimes(1);
   expect(mocked.createUser).toHaveBeenCalledWith({ name: 'Grace Hopper' });
 
