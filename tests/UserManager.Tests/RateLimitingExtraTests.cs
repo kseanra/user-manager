@@ -38,7 +38,7 @@ public class RateLimitingExtraTests
     [Fact]
     public async Task The_budget_comes_back_when_the_window_ends()
     {
-        var client = NewClient(permitLimit: 1, windowSeconds: 1);
+        var client = RateLimitingTests.NewClient(permitLimit: 1, windowSeconds: 1);
         Assert.True((await PostUserAsync(client, "One", "client-a")).IsSuccessStatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await PostUserAsync(client, "Two", "client-a")).StatusCode);
 
@@ -50,7 +50,7 @@ public class RateLimitingExtraTests
     [Fact]
     public void Invalid_settings_stop_the_app_at_startup()
     {
-        Assert.ThrowsAny<Exception>(() => NewClient(permitLimit: 0, windowSeconds: 60));
+        Assert.ThrowsAny<Exception>(() => RateLimitingTests.NewClient(permitLimit: 0, windowSeconds: 60));
     }
 
     [Fact]
