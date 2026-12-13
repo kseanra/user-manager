@@ -1,4 +1,5 @@
 using user_manager.Repositories;
+using user_manager.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +27,8 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddSingleton<IUserRepository, UserRepository>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IIdempotencyStore, InMemoryIdempotencyStore>();
 
 var app = builder.Build();
 
