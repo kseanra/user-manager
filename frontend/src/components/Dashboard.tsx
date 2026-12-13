@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   Container,
   Typography,
@@ -13,7 +13,7 @@ import {
   TrendingUp as TrendingUpIcon,
   Assessment as AssessmentIcon,
 } from '@mui/icons-material';
-import { userService } from '../services/userService';
+import { useUsersQuery } from '../hooks/usersQuery';
 
 interface DashboardStats {
   totalUsers: number;
@@ -22,33 +22,15 @@ interface DashboardStats {
 }
 
 const Dashboard: React.FC = () => {
-  const [stats, setStats] = useState<DashboardStats>({
-    totalUsers: 0,
-    activeUsers: 0,
-    growth: '+0%',
-  });
-  const [loading, setLoading] = useState<boolean>(true);
-
-  // TODO(task R-05): derive the stats from useUsersQuery() instead of fetching here.
-  useEffect(() => {
-    loadDashboardData();
-  }, []);
-
-  const loadDashboardData = async () => {
-    try {
-      setLoading(true);
-      const users = await userService.getAllUsers();
-      setStats({
-        totalUsers: users.length,
-        activeUsers: users.length, // For demo purposes
-        growth: '+12%', // Mock data
-      });
-    } catch (error) {
-      console.error('Error loading dashboard data:', error);
-    } finally {
-      setLoading(false);
-    }
+  // Derived from the shared users query: no request of its own, and no flash on revisits.
+  const { data, isLoading } = useUsersQuery();
+  const totalUsers = data?.length ?? 0;
+  const stats: DashboardStats = {
+    totalUsers,
+    activeUsers: totalUsers, // For demo purposes
+    growth: '+12%', // Mock data
   };
+  const loading = isLoading;
 
   const StatCard: React.FC<{
     title: string;

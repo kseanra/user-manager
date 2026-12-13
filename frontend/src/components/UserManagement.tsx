@@ -27,10 +27,11 @@ import {
 } from '@mui/icons-material';
 import { User, CreateUserRequest, UpdateUserRequest } from '../types/User';
 import { userService } from '../services/userService';
+import { useUsersQuery, invalidateUsers } from '../hooks/usersQuery';
 
 const UserManagement: React.FC = () => {
-  const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const { data, error: loadError, isLoading } = useUsersQuery();
+  const users: User[] = data ?? [];
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<string>('');
   
@@ -38,28 +39,15 @@ const UserManagement: React.FC = () => {
   const [edituser, setEditUser] = useState<boolean>(false);
   const [request, setRequest] = useState<User>({id: 0, name:""});
   const [openDialog, setOpenDialog] = useState<boolean>(false);
-  const [name, setName] = useState<string>("");
+  const [, setName] = useState<string>("");
 
-  // TODO(task R-05): read the users from useUsersQuery() and call invalidateUsers() after a
-  // create, update or delete, instead of keeping a private copy and calling loadUsers().
-  // Load users on component mount
+  // The shared query owns the list; this page only reports a failed load.
   useEffect(() => {
-   loadUsers();
-  }, []);
-
-  const loadUsers = async () => {
-    try {
-      setLoading(true);
-      var users = await userService.getAllUsers();
-      setUsers(users);
-      setError('');
-    } catch (err) {
+    if (loadError) {
       setError('Failed to load users. Make sure the API server is running.');
-      console.error('Error loading users:', err);
-    } finally {
-      setLoading(false);
+      console.error('Error loading users:', loadError);
     }
-  };
+  }, [loadError]);
 
   const handleOpenDialog = (user?: User) => {
     setEditUser(user? true : false);
@@ -97,7 +85,7 @@ const UserManagement: React.FC = () => {
         }
       }
       handleCloseDialog();
-      await loadUsers();
+      await invalidateUsers();
     } catch (err) {
       setError("Failed to save user");
       console.error('Error saving user:', err);
@@ -108,7 +96,7 @@ const UserManagement: React.FC = () => {
     if (window.confirm('Are you sure you want to delete this user?')) {
       try {
         await userService.deleteUser(userId);
-        loadUsers();
+        await invalidateUsers();
       } catch (err) {
         setError('Failed to delete user');
         console.error('Error deleting user:', err);
@@ -121,7 +109,7 @@ const UserManagement: React.FC = () => {
     setSuccess('');
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <Container>
         <Typography variant="h6" sx={{ mt: 4 }}>
