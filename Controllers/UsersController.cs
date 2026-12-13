@@ -34,6 +34,7 @@ public class UsersController : ControllerBase
         return Ok(user);
     }
 
+    // TODO(task A-06): POST, PUT and DELETE share the per-client "writes" rate limit. See TASK.md.
     [HttpPost]
     public IActionResult CreateUser(User user){
         _userRepository.AddUser(user);

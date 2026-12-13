@@ -27,6 +27,8 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddSingleton<IUserRepository, UserRepository>();
 
+// TODO(task A-06): add the per-client "writes" rate limiter, configured from RateLimiting:Writes.
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -62,6 +64,7 @@ if (spaFiles != null)
     app.UseStaticFiles(new StaticFileOptions { FileProvider = spaFiles });
 }
 
+// TODO(task A-06): turn the rate limiter on before the endpoints run.
 app.MapControllers();
 
 // Non-API routes fall back to index.html so React Router can handle them
