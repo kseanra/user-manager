@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Container,
   Typography,
@@ -27,6 +27,7 @@ import {
 } from '@mui/icons-material';
 import { User, CreateUserRequest, UpdateUserRequest } from '../types/User';
 import { userService } from '../services/userService';
+import { retryWithBackoff } from '../utils/retry';
 
 const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -40,26 +41,35 @@ const UserManagement: React.FC = () => {
   const [openDialog, setOpenDialog] = useState<boolean>(false);
   const [name, setName] = useState<string>("");
 
-  // Load users on component mount
-  useEffect(() => {
-   loadUsers();
-  }, []);
+  const [loadFailed, setLoadFailed] = useState<boolean>(false);
+  // One controller per load: a new load or leaving the page cancels the previous one.
+  const loadController = useRef<AbortController | null>(null);
 
-  // TODO(task R-06): retry transient failures with retryWithBackoff, stop when the page unmounts,
-  // and show an inline error with a Retry button when loading finally fails.
-  const loadUsers = async () => {
+  const loadUsers = useCallback(async () => {
+    loadController.current?.abort();
+    const controller = new AbortController();
+    loadController.current = controller;
+
     try {
       setLoading(true);
-      var users = await userService.getAllUsers();
-      setUsers(users);
-      setError('');
+      setLoadFailed(false);
+      const loaded = await retryWithBackoff(() => userService.getAllUsers(), { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setUsers(loaded);
     } catch (err) {
-      setError('Failed to load users. Make sure the API server is running.');
+      if (controller.signal.aborted) return; // left the page or started another load
+      setLoadFailed(true);
       console.error('Error loading users:', err);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  };
+  }, []);
+
+  // Load users on mount; stop any retries when the page unmounts.
+  useEffect(() => {
+    loadUsers();
+    return () => loadController.current?.abort();
+  }, [loadUsers]);
 
   const handleOpenDialog = (user?: User) => {
     setEditUser(user? true : false);
@@ -127,6 +137,26 @@ const UserManagement: React.FC = () => {
         <Typography variant="h6" sx={{ mt: 4 }}>
           Loading users...
         </Typography>
+      </Container>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Typography variant="h4" component="h1" mb={3}>
+          User Management
+        </Typography>
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={() => loadUsers()}>
+              Retry
+            </Button>
+          }
+        >
+          Couldn't load users. Check your connection or make sure the API server is running.
+        </Alert>
       </Container>
     );
   }

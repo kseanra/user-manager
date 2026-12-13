@@ -1,4 +1,4 @@
-// Task R-06: retry with exponential backoff. See TASK.md.
+// Task R-06: retry with exponential backoff.
 
 export interface RetryOptions {
   /** How many times to retry after the first attempt. Default 2 (so at most 3 calls). */
@@ -13,13 +13,54 @@ export interface RetryOptions {
   signal?: AbortSignal;
 }
 
+function abortError(): Error {
+  const error = new Error('The operation was aborted.');
+  error.name = 'AbortError';
+  return error;
+}
+
+/** Wait for ms, or reject with an AbortError as soon as the signal aborts. */
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(abortError());
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortError());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 /**
  * Call fn (with the 1-based attempt number) until it succeeds, it fails with an error that
  * shouldn't be retried, the retries run out (reject with the last error), or signal aborts.
  */
-export function retryWithBackoff<T>(fn: (attempt: number) => Promise<T>, options: RetryOptions = {}): Promise<T> {
-  // TODO(task R-06): retry with backoff.
-  throw new Error('retryWithBackoff is not implemented yet (task R-06)');
+export async function retryWithBackoff<T>(fn: (attempt: number) => Promise<T>, options: RetryOptions = {}): Promise<T> {
+  const { retries = 2, baseDelayMs = 500, maxDelayMs = 5000, shouldRetry = isTransientError, signal } = options;
+
+  for (let attempt = 1; ; attempt++) {
+    if (signal?.aborted) throw abortError();
+    try {
+      return await fn(attempt);
+    } catch (error) {
+      const retriesUsed = attempt - 1;
+      if (retriesUsed >= retries || signal?.aborted || !shouldRetry(error, attempt)) throw error;
+      await wait(Math.min(maxDelayMs, baseDelayMs * 2 ** retriesUsed), signal);
+    }
+  }
+}
+
+interface ErrorLike {
+  name?: unknown;
+  code?: unknown;
+  response?: { status?: unknown };
 }
 
 /**
@@ -27,6 +68,12 @@ export function retryWithBackoff<T>(fn: (attempt: number) => Promise<T>, options
  * timeout), 5xx, 408 and 429. False for other HTTP statuses and for cancelled requests.
  */
 export function isTransientError(error: unknown): boolean {
-  // TODO(task R-06)
-  throw new Error('isTransientError is not implemented yet (task R-06)');
+  if (typeof error !== 'object' || error === null) return false;
+  const e = error as ErrorLike;
+
+  if (e.name === 'AbortError' || e.name === 'CanceledError' || e.code === 'ERR_CANCELED') return false;
+
+  const status = e.response?.status;
+  if (typeof status !== 'number') return true; // the request never got an HTTP answer
+  return status >= 500 || status === 408 || status === 429;
 }
