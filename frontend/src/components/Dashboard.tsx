@@ -29,6 +29,7 @@ const Dashboard: React.FC = () => {
   });
   const [loading, setLoading] = useState<boolean>(true);
 
+  // TODO(task R-05): derive the stats from useUsersQuery() instead of fetching here.
   useEffect(() => {
     loadDashboardData();
   }, []);

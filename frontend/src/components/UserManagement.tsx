@@ -40,6 +40,8 @@ const UserManagement: React.FC = () => {
   const [openDialog, setOpenDialog] = useState<boolean>(false);
   const [name, setName] = useState<string>("");
 
+  // TODO(task R-05): read the users from useUsersQuery() and call invalidateUsers() after a
+  // create, update or delete, instead of keeping a private copy and calling loadUsers().
   // Load users on component mount
   useEffect(() => {
    loadUsers();
