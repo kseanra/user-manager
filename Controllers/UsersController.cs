@@ -34,10 +34,12 @@ public class UsersController : ControllerBase
         return Ok(user);
     }
 
+    // TODO(task A-05): make this POST idempotent with the Idempotency-Key header. See TASK.md.
     [HttpPost]
-    public IActionResult CreateUser(User user){
+    public IActionResult CreateUser(CreateUserRequest request){
+        var user = new User { Name = request.Name };
         _userRepository.AddUser(user);
-        return Ok();
+        return Created($"/api/users/{user.Id}", user);
     }
 
     [HttpPut]
