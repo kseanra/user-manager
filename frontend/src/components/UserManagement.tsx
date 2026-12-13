@@ -45,6 +45,8 @@ const UserManagement: React.FC = () => {
    loadUsers();
   }, []);
 
+  // TODO(task R-06): retry transient failures with retryWithBackoff, stop when the page unmounts,
+  // and show an inline error with a Retry button when loading finally fails.
   const loadUsers = async () => {
     try {
       setLoading(true);

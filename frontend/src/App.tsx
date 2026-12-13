@@ -24,6 +24,7 @@ function App() {
       <CssBaseline />
       <Router>
         <Header />
+        {/* TODO(task R-06): wrap the routes (not the header) in an ErrorBoundary that resets on navigation. */}
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Dashboard />} />
