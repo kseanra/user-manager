@@ -1,3 +1,4 @@
+using user_manager.RateLimiting;
 using user_manager.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,7 +28,8 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddSingleton<IUserRepository, UserRepository>();
 
-// TODO(task A-06): add the per-client "writes" rate limiter, configured from RateLimiting:Writes.
+// Per-client limit on POST, PUT and DELETE, configured from RateLimiting:Writes.
+builder.Services.AddWriteRateLimiting();
 
 var app = builder.Build();
 
@@ -64,7 +66,9 @@ if (spaFiles != null)
     app.UseStaticFiles(new StaticFileOptions { FileProvider = spaFiles });
 }
 
-// TODO(task A-06): turn the rate limiter on before the endpoints run.
+// After routing (added implicitly at the start), so it sees each endpoint's policy.
+app.UseRateLimiter();
+
 app.MapControllers();
 
 // Non-API routes fall back to index.html so React Router can handle them

@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using user_manager.RateLimiting;
 using user_manager.Models;
 using user_manager.Repositories;
 
@@ -16,6 +18,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("healthy")]
+    [DisableRateLimiting]
     public IActionResult Healthy()
     {
         return Ok();
@@ -34,20 +37,28 @@ public class UsersController : ControllerBase
         return Ok(user);
     }
 
-    // TODO(task A-06): POST, PUT and DELETE share the per-client "writes" rate limit. See TASK.md.
     [HttpPost]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public IActionResult CreateUser(User user){
         _userRepository.AddUser(user);
         return Ok();
     }
 
     [HttpPut]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public IActionResult PathUser(User user){
         _userRepository.UpdateUser(user);
         return Ok();
     }
 
     [HttpDelete]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public IActionResult DeleteUserById(int id){
         _userRepository.DeleteUser(id);
         return Ok();
